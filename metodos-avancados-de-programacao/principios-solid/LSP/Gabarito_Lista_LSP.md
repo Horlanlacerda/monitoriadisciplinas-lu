@@ -53,10 +53,55 @@ public class MatriculaExclusivaCC {
 
 ---
 
-### Questão 3 - [título]
-**Autor:** [ ]
+### Questão 3 - O LSP na própria API do Java
+**Autor:** João Victor
 
-<!-- resposta -->
+**1.** Resultado de cada chamada:
+
+| Lista | Como foi criada | `add` funciona? |
+|---|---|---|
+| `a` | `new ArrayList<>(...)` | Sim, a lista ganha o rodapé |
+| `b` | `Arrays.asList(...)` | **Não**, lança `UnsupportedOperationException` (tamanho fixo) |
+| `c` | `List.of(...)` | **Não**, lança `UnsupportedOperationException` (imutável) |
+| `d` | `Collections.unmodifiableList(...)` | **Não**, lança `UnsupportedOperationException` (visão somente leitura) |
+
+> O compilador não ajuda: para ele, as 4 são `List<String>` e todas têm o método `add`. O erro só aparece **em tempo de execução**, e só para algumas implementações. Esse é exatamente o tipo de surpresa que o LSP tenta evitar.
+
+**2.** Não. Com `set`:
+- `b` (`Arrays.asList`) **funciona**: a lista tem tamanho fixo, mas seus elementos podem ser trocados (ela é uma "visão" sobre um array)
+- `c` (`List.of`) **continua lançando** `UnsupportedOperationException`: a lista é totalmente imutável
+
+Isso revela que "lista que não aceita `add`" não é uma coisa só: existem listas **imutáveis**, listas de **tamanho fixo** e **visões somente leitura**, cada uma com um subconjunto diferente de operações que funcionam. Todas se escondem atrás da mesma interface `List`, e o cliente não tem como saber qual está recebendo.
+
+**3.** Tecnicamente, como a exceção está documentada, as implementações não "mentem" sobre o contrato de `List`. Mas o preço disso é que o contrato de `List` ficou **fraco demais**: a pós-condição de `add` virou "o elemento é adicionado **ou** uma exceção é lançada". Quem escreveu `adicionarRodape` não pode confiar que `add` funciona, e a única forma de se proteger seria tratar a exceção ou verificar o tipo concreto da lista, justamente o que o LSP diz que o cliente **não deveria precisar fazer**.
+
+Ou seja: a violação não desapareceu, ela foi "empurrada" para dentro da documentação. Na prática, o efeito para o cliente é o mesmo da `TurmaComPreInscricao` da Questão 1: ele chama um método esperando um resultado e não o obtém.
+
+**4.** **Nenhuma** das 4 chamadas compilaria. As 4 variáveis foram declaradas como `List<String>`, e o compilador não aceita passar uma `List` onde se exige um `ArrayList`, nem mesmo `a`, que por baixo **é** um `ArrayList` (seria preciso um cast).
+
+- **Vantagem:** o erro sai do tempo de execução e vai para o **tempo de compilação**. Ninguém consegue mais passar uma lista imutável por engano.
+- **Desvantagens:**
+  - o método fica **rígido**: rejeita também listas que aceitariam `add` sem problema, como `LinkedList`;
+  - obriga quem chama a depender de uma **classe concreta**, indo contra a ideia de "programar para a interface";
+  - quem tem uma `List` em mãos precisa fazer cast ou cópia antes de chamar o método.
+
+O problema de fundo continua: a API padrão do Java **não tem** uma interface que signifique "lista que aceita `add`". As opções acabam sendo um tipo genérico demais (`List`, que não garante `add`) ou específico demais (`ArrayList`). A saída mais limpa é o método passar a exigir **só o que realmente usa** (item 5).
+
+> Curiosidade: o Kotlin, que roda na JVM, separa `List` (somente leitura) de `MutableList`. Lá, esse "meio-termo" existe e o problema seria resolvido pelo próprio tipo do parâmetro.
+
+**5.** Uma solução é **não modificar a lista recebida**: o método cria uma cópia própria (que ele sabe que aceita `add`) e a devolve:
+
+```java
+public class Relatorio {
+    static List<String> comRodape(List<String> linhas) {
+        List<String> resultado = new ArrayList<>(linhas); //cópia que aceita add
+        resultado.add("--- Fim do relatório ---");
+        return resultado;
+    }
+}
+```
+
+Agora o método funciona com `a`, `b`, `c` e `d` sem lançar exceção, porque só usa da lista recebida o que **toda** `List` garante: ler os elementos. Quem chama passa a usar o retorno, por exemplo: `a = Relatorio.comRodape(a);`.
 
 ---
 
