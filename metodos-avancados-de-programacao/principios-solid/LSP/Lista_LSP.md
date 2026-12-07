@@ -121,11 +121,74 @@ public class Coordenacao {
 
 ---
 
-### Questão 2 - [título]
-**Tópico:** [ ] · **Autor:** [ ]
- 
-<!-- enunciado -->
- 
+### Questão 2 - Documentos somente para leitura
+**Tópico:** Substituição comportamental, evolução de software e refatoração · **Autor:** Luiz Inacio
+
+ Um sistema de gerenciamento de documentos possui a seguinte implementação:
+```java
+public class Documento {
+    private String conteudo;
+
+    public Documento(String conteudo) {
+        this.conteudo = conteudo;
+    }
+
+    public String getConteudo() {
+        return conteudo;
+    }
+}
+```
+
+Para representar documentos protegidos contra alterações, um desenvolvedor criou a seguinte subclasse:
+```java
+public class DocumentoProtegido extends Documento {
+
+    public DocumentoProtegido(String conteudo) {
+        super(conteudo);
+    }
+}
+```
+
+Inicialmente, o sistema permitia apenas a consulta do conteúdo dos documentos. Entretanto, surgiu um novo requisito: permitir a edição de documentos comuns.
+
+Para atender a esse requisito, o desenvolvedor adicionou à classe Documento o seguinte método:
+```java
+// Pós-condição: o conteúdo do documento
+// deve ser igual ao novo conteúdo informado.
+public void editar(String novoConteudo) {
+    this.conteudo = novoConteudo;
+}
+```
+
+Como documentos protegidos não podem ser alterados, o desenvolvedor sobrescreveu o método na subclasse:
+```java
+@Override
+public void editar(String novoConteudo) {
+    // Documentos protegidos não podem ser editados.
+}
+```
+
+Considere agora o seguinte código cliente:
+```java
+public class Editor {
+
+    public static void atualizar(Documento documento) {
+        documento.editar("Conteúdo atualizado");
+        System.out.println(documento.getConteudo());
+    }
+
+    public static void main(String[] args) {
+        atualizar(new Documento("Conteúdo original"));
+        atualizar(new DocumentoProtegido("Conteúdo original"));
+    }
+}
+```
+
+**Responda:**
+1. Antes da inclusão do método `editar()`, a relação de herança entre `Documento` e `DocumentoProtegido` respeitava o LSP? Justifique.
+2. Qual será a saída do método `main()`? Identifique qual contrato comportamental deixou de ser respeitado após a evolução do sistema.
+3. Caso o desenvolvedor substituísse a implementação vazia de `editar()` por uma `UnsupportedOperationException`, o problema relacionado ao LSP seria resolvido? Justifique.
+4. Proponha uma nova modelagem, apresentando o código das classes e/ou interfaces necessárias, de modo que documentos comuns possam ser editados, documentos protegidos permaneçam somente para leitura e o princípio da substituição de Liskov seja respeitado. 
 ---
  
 ### Questão 3 - [título]
