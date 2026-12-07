@@ -191,10 +191,42 @@ public class Editor {
 4. Proponha uma nova modelagem, apresentando o código das classes e/ou interfaces necessárias, de modo que documentos comuns possam ser editados, documentos protegidos permaneçam somente para leitura e o princípio da substituição de Liskov seja respeitado. 
 ---
  
-### Questão 3 - [título]
-**Tópico:** [ ] · **Autor:** [ ]
- 
-<!-- enunciado -->
+### Questão 3 - O LSP na própria API do Java
+**Tópicos:** Pós-condição, contratos fracos e coleções do Java · **Autor:** João Victor
+
+Um sistema de notas tem um método utilitário que adiciona um rodapé ao final de um relatório. Ele recebe uma `List`, a interface mais genérica, para funcionar com "qualquer lista":
+
+```java
+public class Relatorio {
+    //pós-condição esperada: a lista passa a terminar com a linha de rodapé
+    static void adicionarRodape(List<String> linhas) {
+        linhas.add("--- Fim do relatório ---");
+    }
+}
+```
+
+Em diferentes partes do sistema, o método é chamado com listas criadas de formas diferentes:
+
+```java
+List<String> a = new ArrayList<>(List.of("Neymar: 9.0", "Maradona: 7.5"));
+List<String> b = Arrays.asList("Pelé: 8.0", "Arrascaeta: 6.5");
+List<String> c = List.of("Ronaldinho: 10.0", "Mauro Shampoo: 5.0");
+List<String> d = Collections.unmodifiableList(a);
+
+Relatorio.adicionarRodape(a);
+Relatorio.adicionarRodape(b);
+Relatorio.adicionarRodape(c);
+Relatorio.adicionarRodape(d);
+```
+
+Todas as 4 variáveis são do tipo `List<String>` e o código **compila sem nenhum erro ou aviso**.
+
+**Responda:**
+1. Considerando cada chamada de forma independente, o que acontece em cada uma delas (`a`, `b`, `c` e `d`)? Alguma lança exceção? Qual?
+2. Se, em vez de `add`, o método fizesse `linhas.set(0, "Cabeçalho")`, o resultado para `b` e `c` seria o mesmo? O que isso revela sobre a diferença entre `Arrays.asList(...)` e `List.of(...)`?
+3. A documentação oficial de `List.add` diz que ele é uma *"optional operation"* e que pode lançar `UnsupportedOperationException`. Isso significa que **não há** violação do LSP? Discuta, pensando no ponto de vista de quem escreveu `adicionarRodape`
+4. Um colega sugeriu trocar o parâmetro de `List<String>` para `ArrayList<String>`, "para garantir que o `add` funcione". Com essa mudança, quais das 4 chamadas continuariam compilando? Essa troca resolve o problema? Quais são as vantagens e desvantagens dela?
+5. Reescreva `adicionarRodape` para que ele funcione corretamente com **qualquer** `List` recebida, sem surpresas para quem chama
  
 ---
  
