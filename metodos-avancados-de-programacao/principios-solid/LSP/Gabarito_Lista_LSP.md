@@ -45,11 +45,72 @@ public class MatriculaExclusivaCC {
 }
 ```
 ---
+### Questão 2 - Documentos somente para leitura
+**Autor:** Luiz Inácio
 
-### Questão 2 - [título]
-**Autor:** [ ]
+**a)** Sim. Antes da inclusão de `editar()`, a classe `DocumentoProtegido` podia substituir `Documento` sem comprometer seu contrato, pois a única operação disponível era a consulta do conteúdo.
 
-<!-- resposta -->
+**b)** A saída será:
+
+```
+Conteúdo atualizado
+Conteúdo original
+```
+
+A subclasse viola a **regra 2 do LSP (pós-condição)**, pois `editar()` deveria atualizar o conteúdo, mas mantém o original. Mesmo compilando e executando normalmente, o código não respeita o contrato do supertipo.
+
+**c)** Não. A exceção também viola o contrato, pois o código cliente utiliza corretamente o método `editar()`, mas a subclasse não garante o comportamento esperado.
+
+**d)** Uma solução seria separar a consulta da edição por meio de interfaces:
+
+```java
+public interface Documento {
+    String getConteudo();
+}
+
+public interface DocumentoEditavel extends Documento {
+    void editar(String novoConteudo);
+}
+
+public class DocumentoComum implements DocumentoEditavel {
+    private String conteudo;
+
+    public DocumentoComum(String conteudo) {
+        this.conteudo = conteudo;
+    }
+
+    public String getConteudo() {
+        return conteudo;
+    }
+
+    public void editar(String novoConteudo) {
+        this.conteudo = novoConteudo;
+    }
+}
+
+public class DocumentoProtegido implements Documento {
+    private final String conteudo;
+
+    public DocumentoProtegido(String conteudo) {
+        this.conteudo = conteudo;
+    }
+
+    public String getConteudo() {
+        return conteudo;
+    }
+}
+```
+
+O método `atualizar()` passa a receber apenas documentos editáveis:
+
+```java
+public static void atualizar(DocumentoEditavel documento) {
+    documento.editar("Conteúdo atualizado");
+    System.out.println(documento.getConteudo());
+}
+```
+
+Assim, ambos os documentos podem ser consultados, mas apenas os editáveis podem ser alterados, preservando o LSP.
 
 ---
 
